@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>포토위젯 미리꾸미기 스튜디오 — 내 폰 화면 폰꾸 시뮬레이터</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top App Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">✨</div>
+      <div>
+        <div class="brand-title-row">
+          <h1 class="brand-title">포토위젯 미리꾸미기 스튜디오</h1>
+          <span class="brand-badge">실패 제로 폰꾸 시뮬레이터</span>
+        </div>
+        <p class="brand-sub">위젯을 쉽게 만들어 <strong>내 보관함</strong>에 담고, 저장·광고 시청 전에 <strong>내 폰 화면</strong>에 사진처럼 올려 미리 맞춰보세요.</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="btnOpenReviews" class="btn btn-ghost">
+        📊 실제 리뷰 885건 분석 근거
+      </button>
+      <button type="button" id="btnOpenExport" class="btn btn-primary">
+        📲 완성본 저장 &amp; 내 폰 적용법
+      </button>
+    </div>
+  </header>
+
+  <!-- Quick Theme Bar -->
+  <section class="preset-bar" aria-label="원클릭 추천 테마">
+    <span class="preset-bar-label">💡 처음이라 막막하다면? 1초 완성 샘플로 시작해 보세요:</span>
+    <div id="themePresetList" class="preset-chips"></div>
+    <button type="button" id="btnClearScreen" class="chip chip-outline" title="배치된 위젯만 비우기 (보관함은 유지)">
+      🧹 폰 화면만 비우기
+    </button>
+  </section>
+
+  <!-- Main 3-Column Studio Workspace -->
+  <main class="workspace">
+    <!-- LEFT COLUMN: Easy Widget Maker -->
+    <section class="panel panel-maker" aria-label="쉬운 위젯 만들기">
+      <div class="panel-header">
+        <div>
+          <span class="step-pill">STEP 1</span>
+          <h2 class="panel-title">쉬운 위젯 만들기</h2>
+        </div>
+        <button type="button" id="btnResetMaker" class="btn-link">새로 입력</button>
+      </div>
+
+      <!-- Widget Type Selector -->
+      <div class="type-tabs" id="makerTypeTabs" role="tablist">
+        <button type="button" class="type-tab active" data-type="photo">🖼️ 사진</button>
+        <button type="button" class="type-tab" data-type="dday">💘 디데이</button>
+        <button type="button" class="type-tab" data-type="calendar">📅 달력</button>
+        <button type="button" class="type-tab" data-type="memo">✍️ 메모</button>
+        <button type="button" class="type-tab" data-type="transparent">🫧 투명빈칸</button>
+      </div>
+
+      <!-- Live Maker Preview -->
+      <div class="maker-preview-box">
+        <div class="maker-preview-header">
+          <span class="maker-preview-label">실시간 위젯 미리보기 <small id="makerDragHint">(사진을 드래그해 위치 조절)</small></span>
+          <div class="size-pills" id="makerSizePills">
+            <button type="button" class="size-pill active" data-size="2x2">2×2 작게</button>
+            <button type="button" class="size-pill" data-size="4x2">4×2 가로</button>
+            <button type="button" class="size-pill" data-size="4x4">4×4 크게</button>
+          </div>
+        </div>
+        <div class="maker-canvas-stage" id="makerCanvasStage">
+          <canvas id="makerPreviewCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Dynamic Controls Form -->
+      <div class="maker-controls" id="makerControls">
+        <div class="field-row">
+          <label class="field-label" for="makerName">위젯 이름 (보관함 구분용)</label>
+          <input type="text" id="makerName" class="input" placeholder="예: 최애 사진, 시험 디데이" maxlength="24" />
+        </div>
+
+        <!-- Photo / D-Day Image Picker -->
+        <div class="field-group" id="groupPhoto">
+          <div class="field-header-inline">
+            <span class="field-label">사진 선택</span>
+            <label class="upload-mini-btn">
+              📁 내 사진 올리기
+              <input type="file" id="makerPhotoUpload" accept="image/*" hidden />
+            </label>
+          </div>
+          <div class="sample-photo-grid" id="samplePhotoGrid"></div>
+
+          <div class="crop-sliders" id="cropSliders">
+            <div class="slider-item">
+              <span>확대</span>
+              <input type="range" id="makerZoom" min="100" max="220" value="100" />
+              <span id="makerZoomVal">100%</span>
+            </div>
+            <div class="slider-item">
+              <span>좌우</span>
+              <input type="range" id="makerPanX" min="-100" max="100" value="0" />
+              <span>위치</span>
+            </div>
+            <div class="slider-item">
+              <span>상하</span>
+              <input type="range" id="makerPanY" min="-100" max="100" value="0" />
+              <button type="button" id="btnResetCrop" class="btn-tiny">중앙</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo Frame Picker -->
+        <div class="field-group" id="groupFrame">
+          <span class="field-label">액자 스타일</span>
+          <div class="frame-chips" id="makerFrameChips">
+            <button type="button" class="chip-sm active" data-frame="clean">꽉 채움</button>
+            <button type="button" class="chip-sm" data-frame="sticker">마스킹 테이프</button>
+            <button type="button" class="chip-sm" data-frame="polaroid">폴라로이드</button>
+            <button type="button" class="chip-sm" data-frame="rounded">화이트 액자</button>
+          </div>
+          <div id="polaroidCaptionWrap" class="mt-8 hidden">
+            <input type="text" id="makerCaption" class="input" placeholder="폴라로이드 하단 문구 (예: my moment ♥)" maxlength="24" />
+          </div>
+        </div>
+
+        <!-- D-Day Fields -->
+        <div class="field-group hidden" id="groupDday">
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="makerDdayTitle">기념일 제목</label>
+              <input type="text" id="makerDdayTitle" class="input" value="여름방학 ♥" maxlength="18" />
+            </div>
+            <div>
+              <label class="field-label" for="makerDdayDate">목표 날짜</label>
+              <input type="date" id="makerDdayDate" class="input" value="2027-01-15" />
+            </div>
+          </div>
+          <div class="mt-8">
+            <button type="button" id="btnClearDdayPhoto" class="btn-tiny">배경 사진 빼고 단색 카드로 쓰기</button>
+          </div>
+        </div>
+
+        <!-- Calendar Fields -->
+        <div class="field-group hidden" id="groupCalendar">
+          <div class="two-col">
+            <div>
+              <label class="field-label" for="makerCalTitle">달력 상단 문구</label>
+              <input type="text" id="makerCalTitle" class="input" value="DECEMBER" maxlength="14" />
+            </div>
+            <div>
+              <label class="field-label" for="makerCalDay">하트 표시할 날짜(일)</label>
+              <input type="number" id="makerCalDay" class="input" min="1" max="31" value="25" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Memo Fields -->
+        <div class="field-group hidden" id="groupMemo">
+          <label class="field-label" for="makerMemoText">메모 / 명언 내용 (줄바꿈 가능)</label>
+          <textarea id="makerMemoText" class="textarea" rows="3" maxlength="100">천천히 해도 괜찮아,
+오늘 할 일 하나씩! ✨</textarea>
+        </div>
+
+        <!-- Transparent Explanation -->
+        <div class="field-group hidden" id="groupTransparent">
+          <div class="info-callout">
+            <strong>🫧 투명 빈칸 위젯이란?</strong>
+            <p>배경화면의 예쁜 일러스트나 최애 얼굴을 가리지 않도록, <strong>그 자리에 있는 배경화면 조각을 자동 계산해 똑같이 잘라주는 위젯</strong>이에요. 폰 화면 어디로 옮기든 배경과 감쪽같이 이어집니다!</p>
+          </div>
+        </div>
+
+        <!-- Colors -->
+        <div class="field-group" id="groupColors">
+          <span class="field-label">색상 조합</span>
+          <div class="color-row">
+            <label class="color-pick">
+              <span>배경</span>
+              <input type="color" id="makerBgColor" value="#ffe6ef" />
+            </label>
+            <label class="color-pick">
+              <span>글자</span>
+              <input type="color" id="makerTextColor" value="#4a3540" />
+            </label>
+            <label class="color-pick" id="makerAccentWrap">
+              <span>포인트</span>
+              <input type="color" id="makerAccentColor" value="#ff5d9e" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maker Action Buttons -->
+      <div class="maker-cta-row">
+        <button type="button" id="btnSaveToLocker" class="btn btn-secondary">
+          📦 보관함에 저장
+        </button>
+        <button type="button" id="btnSaveAndPlace" class="btn btn-primary">
+          📲 바로 폰에 올리기
+        </button>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: Interactive Phone Screen Simulator -->
+    <section class="panel panel-simulator" aria-label="내 폰 화면 시뮬레이터">
+      <div class="sim-toolbar">
+        <div class="segmented" id="screenModeTabs">
+          <button type="button" class="seg-btn active" data-mode="home">🏠 홈 화면</button>
+          <button type="button" class="seg-btn" data-mode="lock">🔒 잠금 화면</button>
+        </div>
+
+        <div class="segmented" id="deviceTabs">
+          <button type="button" class="seg-btn active" data-device="iphone">iPhone 18 Pro</button>
+          <button type="button" class="seg-btn" data-device="galaxy">Galaxy</button>
+          <button type="button" class="seg-btn" data-device="ipad">iPad 가로</button>
+        </div>
+      </div>
+
+      <!-- Live Contrast / Readability Diagnostic Banner -->
+      <div id="contrastAlert" class="contrast-alert hidden" role="status">
+        <div class="contrast-alert-text">
+          <strong>⚠️ 배경 상단이 너무 밝아 흰색 시계·배터리가 잘 안 보여요!</strong>
+          <span>실제 적용 시 상단 시간이 묻힐 수 있어요.</span>
+        </div>
+        <div class="contrast-alert-actions">
+          <button type="button" id="btnEnableTopDim" class="btn-xs btn-xs-accent">✨ 상단 가독성 보정 켜기</button>
+          <button type="button" id="btnToggleClockTone" class="btn-xs">어두운 시계로 보기</button>
+        </div>
+      </div>
+
+      <!-- Phone Stage -->
+      <div class="phone-stage">
+        <div id="phoneFrame" class="phone-frame device-iphone">
+          <div id="phoneWallpaper" class="phone-wallpaper"></div>
+          <div id="phoneTopScrim" class="phone-top-scrim hidden"></div>
+
+          <!-- Hardware Cutout (Dynamic Island / Punch Hole) -->
+          <div class="phone-cutout" aria-hidden="true"></div>
+
+          <!-- Status Bar -->
+          <div id="phoneStatusBar" class="phone-status-bar tone-dark">
+            <span class="status-time">9:41</span>
+            <div class="status-icons">
+              <span>5G</span>
+              <span class="battery-pill">100%</span>
+            </div>
+          </div>
+
+          <!-- HOME SCREEN LAYER -->
+          <div id="homeScreenLayer" class="home-screen-layer">
+            <div id="phoneGrid" class="phone-grid" aria-label="홈 화면 그리드 (위젯을 드래그하거나 클릭해 배치)"></div>
+
+            <!-- Page Dots -->
+            <div class="page-dots" aria-hidden="true">
+              <span class="dot active"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+
+            <!-- Dock Bar -->
+            <div id="phoneDock" class="phone-dock"></div>
+          </div>
+
+          <!-- LOCK SCREEN LAYER -->
+          <div id="lockScreenLayer" class="lock-screen-layer hidden">
+            <div id="lockHeader" class="lock-header tone-dark">
+              <div id="lockInlineWidget" class="lock-inline-widget">📅 12월 11일 금요일  ·  ✨ 기분 좋은 하루</div>
+              <div class="lock-clock">09:41</div>
+            </div>
+
+            <div id="lockWidgetRow" class="lock-widget-row"></div>
+
+            <div class="lock-bottom-bar">
+              <span class="lock-shortcut">🔦</span>
+              <span class="lock-hint">잠금 화면 위젯 미리보기</span>
+              <span class="lock-shortcut">📷</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Placed Widget Quick Inspector Bar -->
+      <div id="selectedWidgetBar" class="selected-widget-bar">
+        <div id="selectedBarEmpty" class="selected-bar-empty">
+          💡 <strong>조작 팁:</strong> 오른쪽 <strong>내 보관함</strong>에서 위젯을 드래그해 폰 화면에 놓거나 <code>+ 폰에 올리기</code>를 눌러보세요. 배치된 위젯은 폰 위에서 바로 드래그해 자리를 바꿀 수 있어요!
+        </div>
+        <div id="selectedBarControls" class="selected-bar-controls hidden">
+          <div class="sel-info">
+            <span class="sel-badge">선택된 위젯</span>
+            <strong id="selWidgetName">리본 토끼</strong>
+          </div>
+          <div class="sel-actions">
+            <div class="size-pills" id="selSizePills">
+              <button type="button" class="size-pill" data-size="2x2">2×2</button>
+              <button type="button" class="size-pill" data-size="4x2">4×2</button>
+              <button type="button" class="size-pill" data-size="4x4">4×4</button>
+            </div>
+            <button type="button" id="btnEditPlacedInMaker" class="btn-xs">✏️ 사진구도·내용 수정</button>
+            <button type="button" id="btnRemovePlaced" class="btn-xs btn-xs-danger">보관함으로 빼기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: My Locker & Wallpaper/Icon Harmony -->
+    <section class="panel panel-right" aria-label="내 위젯 보관함 및 배경화면">
+      <!-- MY LOCKER -->
+      <div class="locker-section">
+        <div class="panel-header">
+          <div>
+            <span class="step-pill">STEP 2</span>
+            <h2 class="panel-title">📦 내 위젯 보관함 <span id="lockerCountBadge" class="count-badge">0</span></h2>
+          </div>
+          <span class="panel-hint">드래그 또는 버튼 클릭!</span>
+        </div>
+
+        <div id="lockerGrid" class="locker-grid"></div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- WALLPAPER & ICON HARMONY -->
+      <div class="wallpaper-section">
+        <div class="panel-header">
+          <div>
+            <span class="step-pill">STEP 3</span>
+            <h2 class="panel-title">🎨 배경화면 &amp; 아이콘 깔맞춤</h2>
+          </div>
+          <label class="upload-mini-btn">
+            🖼️ 내 배경 사진
+            <input type="file" id="wallpaperUpload" accept="image/*" hidden />
+          </label>
+        </div>
+
+        <div id="wallpaperGrid" class="wallpaper-grid"></div>
+
+        <div class="harmony-controls">
+          <div class="harmony-row">
+            <span class="harmony-label">아이콘 스타일 미리보기</span>
+            <div class="frame-chips" id="iconStyleChips">
+              <button type="button" class="chip-sm active" data-icon-style="tinted">배경 깔맞춤</button>
+              <button type="button" class="chip-sm" data-icon-style="default">기본 컬러</button>
+              <button type="button" class="chip-sm" data-icon-style="minimal">투명 글래스</button>
+              <button type="button" class="chip-sm" data-icon-style="none">아이콘 숨김</button>
+            </div>
+          </div>
+
+          <div class="harmony-toggles">
+            <label class="toggle-item">
+              <input type="checkbox" id="chkTopDim" />
+              <span>배경 상단 시계 가독성 보정 (흰 배경 추천)</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chkLightClock" />
+              <span>상단 시계·아이콘 글씨 흰색으로 보기</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="button" id="btnBottomExport" class="btn btn-primary btn-block mt-12">
+          ✨ 이 화면 그대로 저장 &amp; 적용 가이드 보기
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- MODAL 1: Export & Step-by-Step Beginner Guide -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card modal-large">
+      <div class="modal-header">
+        <div>
+          <span class="step-pill">완성본 내보내기</span>
+          <h2 id="exportModalTitle" class="modal-title">내 폰에 사진 잘림 없이 1분 만에 똑같이 적용하기</h2>
+        </div>
+        <button type="button" class="modal-close" data-close="exportModal" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="modal-body export-modal-grid">
+        <!-- Blueprint Preview -->
+        <div class="export-preview-col">
+          <div class="blueprint-wrap">
+            <canvas id="blueprintCanvas"></canvas>
+          </div>
+          <div class="export-btn-stack">
+            <button type="button" id="btnDownloadZip" class="btn btn-primary btn-block">
+              📦 전체 패키지 한 번에 받기 (.ZIP: 배경 + 규격 위젯 + 배치도)
+            </button>
+            <button type="button" id="btnDownloadBlueprint" class="btn btn-secondary btn-block">
+              📸 위 완성 배치도 카드만 이미지로 저장 (.PNG)
+            </button>
+          </div>
+
+          <div class="individual-downloads">
+            <span class="field-label">낱장 이미지 바로 저장 (모바일 추천)</span>
+            <div id="individualFileList" class="individual-file-list"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Beginner Step-by-Step Guide -->
+        <div class="export-guide-col">
+          <div class="guide-device-switch">
+            <span>내 휴대폰 기종 안내 선택:</span>
+            <div class="segmented" id="guideOsSwitch">
+              <button type="button" class="seg-btn active" data-os="ios">🍎 iPhone / iPad</button>
+              <button type="button" class="seg-btn" data-os="android">🤖 Galaxy (안드로이드)</button>
+            </div>
+          </div>
+
+          <div id="dynamicGuideSteps" class="guide-steps"></div>
+
+          <div class="guide-tip-box">
+            <strong>💡 왜 여기서 받은 이미지로 넣으면 안 잘리고 한 번에 성공할까요?</strong>
+            <p>포토위젯에 원본 사진을 그냥 넣으면 위젯 크기(2×2 정사각형 vs 4×2 가로형) 비율 차이 때문에 얼굴이나 글씨가 잘려 다시 만들고 광고를 또 봐야 합니다. 지금 내려받는 파일들은 <strong>방금 폰 화면에서 맞춘 구도와 비율 그대로 정밀 크롭·슬라이싱</strong>되어 있어 한 번에 딱 맞습니다!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Scraped 885 Reviews Evidence -->
+  <div id="reviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="step-pill">문제 정의 데이터</span>
+          <h2 id="reviewModalTitle" class="modal-title">왜 ‘미리꾸미기 시뮬레이터’를 만들었나요? (실제 리뷰 885건 분석)</h2>
+        </div>
+        <button type="button" class="modal-close" data-close="reviewModal" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="review-intro">
+          App Store(<code>id1530149106</code>, 869건)와 Google Play(<code>com.photowidget.aos</code>, 16건)에서 수집한 공개 리뷰 <strong>885건(2025~2026 최신 리뷰 577건)</strong>을 분석한 결과, 유저가 폰꾸를 포기하는 가장 큰 UX 병목은 <strong>“적용 전 내 폰 화면 전체 미리보기 부재로 인한 반복 시행착오”</strong>였습니다.
+        </p>
+
+        <div id="reviewChartBars" class="review-bars"></div>
+
+        <h3 class="sub-heading">실제 유저 목소리 (원문 발췌)</h3>
+        <div id="reviewQuoteList" class="review-quotes"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
